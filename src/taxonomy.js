@@ -41,6 +41,11 @@ export async function refresh({ force = false } = {}) {
   for (const c of snap.ChildCategory || []) put(next.children, c.categoryId, { id: Number(c.categoryId), name: c.categoryName, parentId: Number(c.parentCategoryId), type: Number(c.parentCategoryId) === 9 ? "income" : "expense" });
   for (const t of snap.Tag || []) put(next.tags, t.tagId, { id: Number(t.tagId), name: t.tagName });
   for (const b of snap.AccountBook || []) put(next.books, b.accountBookId, { id: Number(b.accountBookId), name: b.bookName });
+  // 部分快照省略默认账本。仅在本人账单一致指向 1 时补全本地索引，不创建云端实体。
+  if (!snap.AccountBook?.length && CONFIG.userId && snap.Bill?.length &&
+      snap.Bill.every(b => String(b.userId) === String(CONFIG.userId) && String(b.bookId) === "1")) {
+    put(next.books, 1, { id: 1, name: "默认账本", inferred: true });
+  }
   for (const a of assets) {
     put(next.assets, a.assetId, {
       id: Number(a.assetId),
